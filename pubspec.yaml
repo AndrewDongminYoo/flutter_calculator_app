@@ -17,9 +17,9 @@ dependencies:
   flutter_bloc: ^9.1.2
   flutter_svg: ^2.5.1
   freezed_annotation: ^3.1.0
-  material_ui: ^1.11.1
+  material_ui: ^1.12.0
   math_expressions: ^3.2.0
-  vector_graphics: ^1.3.1
+  vector_graphics: ^1.3.2
 
 dev_dependencies:
   bloc_test: ^10.0.1
@@ -31,7 +31,7 @@ dev_dependencies:
   freezed: ^4.0.3
   import_sorter: ^4.6.0
   mockito: ^5.8.1
-  very_good_analysis: ^11.0.0
+  very_good_analysis: ^11.1.0
 
 import_sorter:
   emojis: true
