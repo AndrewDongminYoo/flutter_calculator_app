@@ -23,6 +23,7 @@ lint:
       commands:
         - name: upgrade
           enabled: true
+          cache_results: false
   disabled:
     # trunk's sandboxed dart subprocess strips PUB_CACHE, so the analyzer
     # plugin falls back to the root-owned default ~/.pub-cache and fails.
