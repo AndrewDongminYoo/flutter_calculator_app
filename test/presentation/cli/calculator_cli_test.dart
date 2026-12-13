@@ -371,6 +371,48 @@ void main() {
     });
   });
 
+  group('CalculatorCLI.runBatch', () {
+    late CalculatorCLI cli;
+    late List<String> output;
+    late List<String> errors;
+
+    setUp(() {
+      output = [];
+      errors = [];
+      cli = CalculatorCLI(CalculatorLocalDatasource(), print: output.add);
+    });
+
+    test('writes only results for valid expressions and skips blank lines', () async {
+      final exitCode = await cli.runBatch(
+        Stream.fromIterable([' 2+3 ', '', '  ', '4*5']),
+        reportError: errors.add,
+      );
+
+      expect(exitCode, 0);
+      expect(output, ['5.0', '20.0']);
+      expect(errors, isEmpty);
+    });
+
+    test('exits silently when the input stream is empty', () async {
+      final exitCode = await cli.runBatch(const Stream.empty(), reportError: errors.add);
+
+      expect(exitCode, 0);
+      expect(output, isEmpty);
+      expect(errors, isEmpty);
+    });
+
+    test('reports errors separately and processes following expressions', () async {
+      final exitCode = await cli.runBatch(
+        Stream.fromIterable(['2+3', 'invalid', '4*5']),
+        reportError: errors.add,
+      );
+
+      expect(exitCode, 1);
+      expect(output, ['5.0', '20.0']);
+      expect(errors, ['ERROR: Unsupported character or operator in the input.']);
+    });
+  });
+
   group('interpreter process', () {
     test('prints help and exits while standard input is open', () async {
       final result = await _runInterpreter(args: ['--help']);
