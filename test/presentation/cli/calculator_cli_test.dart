@@ -2,6 +2,8 @@
 
 // 🎯 Dart imports:
 import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
 
 // 📦 Package imports:
 import 'package:flutter_test/flutter_test.dart';
@@ -359,6 +361,7 @@ void main() {
 
       await cli.run();
 
+      expect(outputs.where((line) => line == '> '), hasLength(inputs.length));
       expect(outputs.any((o) => o.contains('CLI Calculator')), isTrue);
       expect(outputs.any((o) => o.contains('Instructions:')), isTrue);
       expect(outputs.any((o) => o.contains('Result: 5.0')), isTrue);
@@ -367,4 +370,60 @@ void main() {
       expect(outputs.any((o) => o.contains('Goodbye!')), isTrue);
     });
   });
+
+  group('interpreter process', () {
+    test('prints help and exits while standard input is open', () async {
+      final result = await _runInterpreter(args: ['--help']);
+
+      expect(result.exitCode, 0);
+      expect(result.stdout, contains('Usage: dart run bin/interpreter.dart'));
+      expect(result.stdout, contains('2+3'));
+      expect(result.stderr, isEmpty);
+    });
+
+    test('prints one result per piped expression', () async {
+      final result = await _runInterpreter(input: '2+3\n4*5');
+
+      expect(result.exitCode, 0);
+      expect(result.stdout, '5.0\n20.0\n');
+      expect(result.stderr, isEmpty);
+    });
+
+    test('reports invalid expressions on stderr and keeps reading', () async {
+      final result = await _runInterpreter(input: '2+3\ninvalid\n4*5\n');
+
+      expect(result.exitCode, 1);
+      expect(result.stdout, '5.0\n20.0\n');
+      expect(result.stderr, contains('ERROR: Unsupported character or operator'));
+    });
+
+    test('exits silently for empty and blank input', () async {
+      for (final input in ['', '\n  \n']) {
+        final result = await _runInterpreter(input: input);
+
+        expect(result.exitCode, 0);
+        expect(result.stdout, isEmpty);
+        expect(result.stderr, isEmpty);
+      }
+    });
+  });
+}
+
+Future<({int exitCode, String stdout, String stderr})> _runInterpreter({
+  List<String> args = const [],
+  String? input,
+}) async {
+  final process = await Process.start('dart', ['run', 'bin/interpreter.dart', ...args]);
+  addTearDown(process.kill);
+  final output = process.stdout.transform(utf8.decoder).join();
+  final errors = process.stderr.transform(utf8.decoder).join();
+
+  if (input != null) {
+    process.stdin.write(input);
+    await process.stdin.close();
+  }
+
+  final exitCode = await process.exitCode.timeout(const Duration(seconds: 20));
+  if (input == null) await process.stdin.close();
+  return (exitCode: exitCode, stdout: await output, stderr: await errors);
 }

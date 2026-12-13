@@ -1,9 +1,6 @@
 // 🎯 Dart imports:
 import 'dart:io';
 
-// 🐦 Flutter imports:
-import 'package:flutter/widgets.dart';
-
 // 🌎 Project imports:
 import 'package:calculator/data/datasources/calculator_local_datasource.dart';
 
@@ -20,8 +17,8 @@ class CalculatorCLI {
   });
 
   final CalculatorLocalDatasource datasource;
-  final ValueChanged<String> print;
-  final ValueGetter<String?> scanner;
+  final void Function(String) print;
+  final String? Function() scanner;
   final List<String> history = [];
 
   void printBanner() {
@@ -94,10 +91,11 @@ Instructions:
     }
   }
 
-  Future<void> run() async {
+  Future<void> run({void Function(String)? writePrompt}) async {
+    final prompt = writePrompt ?? print;
     printBanner();
     while (true) {
-      print('> ');
+      prompt('> ');
       final input = scanner();
       if (input == null) break;
 
@@ -105,5 +103,24 @@ Instructions:
       print(response);
       if (response == 'Goodbye!') break;
     }
+  }
+
+  Future<int> runBatch(Stream<String> lines, {required void Function(String) reportError}) async {
+    var failed = false;
+    await for (final line in lines) {
+      final expression = line.trim();
+      if (expression.isEmpty) continue;
+
+      final double result;
+      try {
+        result = datasource.calculate(expression);
+      } catch (error) {
+        reportError(handleError(error));
+        failed = true;
+        continue;
+      }
+      print('$result');
+    }
+    return failed ? 1 : 0;
   }
 }
