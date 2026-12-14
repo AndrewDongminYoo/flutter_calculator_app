@@ -223,6 +223,20 @@ Run the command:
 dart run calculator:interpreter
 ```
 
+Use `dart run bin/interpreter.dart --help` for usage and examples.
+
+### Piped Input
+
+Send one expression per line to print one numeric result per valid expression.
+The interpreter skips blank lines.
+It writes invalid expression errors to standard error, continues reading, and exits with status `1` if any expression failed.
+
+```log
+$ printf '2+3\n4*5\n' | dart run bin/interpreter.dart
+5.0
+20.0
+```
+
 ### Available Commands
 
 | Command   | Description                     |
